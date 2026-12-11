@@ -20,7 +20,7 @@
 {% endfor %}
 <section>
   <h2>Saved private notes</h2>
-  <p>Notes are encrypted at rest in this lab (A02 fix).</p>
+  <p>Saved private notes</p>
   {% for note in notes %}<article><p>{{ note.content }}</p></article>{% empty %}<p>No notes yet.</p>{% endfor %}
 </section>
 {% endblock %}

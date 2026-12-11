@@ -1,7 +1,5 @@
 from pathlib import Path
 import os
-from cryptography.fernet import Fernet
-from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -64,58 +62,26 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/login/"
 
-FERNET_KEY = os.environ.get("FERNET_KEY", "")
-if not FERNET_KEY:
-    KEY_DIR = BASE_DIR / ".keys"
-    KEY_DIR.mkdir(exist_ok=True)
-    KEY_FILE = KEY_DIR / "fernet.key"
-    if KEY_FILE.exists():
-        FERNET_KEY = KEY_FILE.read_text(encoding="ascii").strip()
-    else:
-        FERNET_KEY = Fernet.generate_key().decode("ascii")
-        KEY_FILE.write_text(FERNET_KEY, encoding="ascii")
-try:
-    Fernet(FERNET_KEY.encode("ascii"))
-except (ValueError, UnicodeEncodeError) as exc:
-    raise ImproperlyConfigured(
-        "FERNET_KEY must be 32 url-safe base64-encoded bytes. "
-        "Generate one with: python -c "
-        "\"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
-    ) from exc
+# FIX A02:
+# FERNET_KEY = os.environ["FERNET_KEY"]
 
-LOGS_DIR = BASE_DIR / "logs"
-LOGS_DIR.mkdir(exist_ok=True)
-
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "security": {
-            "format": "%(asctime)s %(levelname)s event=%(event)s username=%(username)s "
-                      "remote_addr=%(remote_addr)s result=%(result)s",
-        },
-        "console": {
-            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
-        },
-    },
-    "handlers": {
-        "security_console": {
-            "class": "logging.StreamHandler",
-            "formatter": "console",
-        },
-        "security_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": BASE_DIR / "logs" / "security.log",
-            "maxBytes": 1024 * 1024,
-            "backupCount": 5,
-            "formatter": "security",
-        },
-    },
-    "loggers": {
-        "security": {
-            "handlers": ["security_console", "security_file"],
-            "level": "WARNING",
-            "propagate": False,
-        },
-    },
-}
+# FIX A09:
+# LOGGING = {
+#     "version": 1,
+#     "disable_existing_loggers": False,
+#     "handlers": {
+#         "security_file": {
+#             "class": "logging.handlers.RotatingFileHandler",
+#             "filename": BASE_DIR / "logs" / "security.log",
+#             "maxBytes": 1024 * 1024,
+#             "backupCount": 5,
+#         },
+#     },
+#     "loggers": {
+#         "security": {
+#             "handlers": ["security_file"],
+#             "level": "WARNING",
+#             "propagate": False,
+#         },
+#     },
+# }

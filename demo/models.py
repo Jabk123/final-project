@@ -14,6 +14,6 @@ class Document(models.Model):
 
 class SecretNote(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    # OWASP A02 fixed behavior: views encrypt this field before storage.
+    # FLAW A02: This field stores plaintext note content.
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)

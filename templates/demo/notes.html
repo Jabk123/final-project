@@ -3,7 +3,7 @@
 {% block content %}
 <section>
   <h2>Save a private note</h2>
-  <p>This demo encrypts note content before it is stored in SQLite (A02 fix).</p>
+  <p>Private notes</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post">{% csrf_token %}
     <label>Note <textarea name="content" required></textarea></label>

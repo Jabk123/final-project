@@ -23,12 +23,11 @@ The app creates documents and notes in a local SQLite database. Do not use real 
 | OWASP 2021 category | Vulnerable behavior | Fix to enable |
 |---|---|---|
 | A01 Broken Access Control | Document lookup uses only the submitted document ID; another authenticated account can access it. | Scope the document lookup to both its ID and `request.user` in `demo/views.py`. |
-| A02 Cryptographic Failures | Fixed: private notes are encrypted before SQLite storage and decrypted only for the authenticated owner. | The app uses `FERNET_KEY` when supplied, or creates a persistent local key in `.keys/fernet.key`. |
+| A02 Cryptographic Failures | Private notes are stored in plaintext. | Encrypt with Fernet and load a secret key from `FERNET_KEY`. |
 | A03 Injection | Search inserts user input directly into SQL. | Replace it with the parameterized query shown in `demo/views.py`. |
 | A07 Identification and Authentication Failures | Login finds an account by username without checking the submitted password. | Use Django `authenticate`, enforce password validation and throttle repeated failed attempts. |
-| A09 Security Logging and Monitoring Failures | Failed login attempts are not recorded or monitored. | Enable the adjacent logging example and configure/monitor a security log. |
+| A09 Security Logging and Monitoring Failures | Failed login attempts are not recorded or monitored. | Add the commented security logger and log configuration. |
 
-For A02, the application already encrypts notes with an active key. If `FERNET_KEY` is not set, Django creates and persists a local key at `.keys/fernet.key`. This key file is ignored by Git and must not be shared or committed. To supply an external key for testing, generate one (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`), then set it in PowerShell with `$env:FERNET_KEY="..."`, or on Linux/macOS with `export FERNET_KEY="..."`. Restart the local server after changing it.
 
 ## Demo exploit guide
 
@@ -57,7 +56,12 @@ Only use this guide on `127.0.0.1`. It is not a set of commands for testing thir
 
 Uncomment the `owner=request.user` document lookup in `demo/views.py` and comment out or remove the ID-only lookup. Restart Django and repeat the test. Alice's request must produce a 404/“not found” response and must not change the document.
 
-Capture `flaw-1-before-1.png` and `flaw-1-after-1.png`, with the URL visible and no real personal information.
+#### Evidence
+
+- [flaw-1-before-1.png](screenshots/flaw-1-before-1.png) — Alice's workspace and document form.
+- [flaw-1-before-2.png](screenshots/flaw-1-before-2.png) — Bob's workspace with the Bob-owned document.
+- [flaw-1-before-3.png](screenshots/flaw-1-before-3.png) — The vulnerable document ID route opened by changing the URL.
+- [flaw-1-after-1.png](screenshots/flaw-1-after-1.png) — The expected denial page after the ownership check is enabled.
 
 ### Flaw 2 — A02 Cryptographic Failures
 
@@ -75,9 +79,13 @@ The note text is visible in plaintext in SQLite.
 
 **Verify the fix**
 
-The active fix in `demo/views.py` reads `FERNET_KEY`, generates `.keys/fernet.key` if needed, encrypts the note before calling `SecretNote.objects.create(...)`, and decrypts it only when displaying the owner's workspace. The key is never committed by Git. After saving a note, stop the server and repeat the SQLite query; it must show ciphertext rather than `top secret training value`. Existing plaintext rows from the vulnerable baseline are marked unreadable unless migrated and encrypted separately.
+Uncomment the Fernet block in `demo/views.py` and add `FERNET_KEY` to `owasp_lab/settings.py`. Generate the key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Add the decryption step to the workspace view and use an environment variable or secret manager for the key. Restart Django and repeat the SQLite query; it must show ciphertext rather than `top secret training value`.
 
-Capture `flaw-2-before-1.png` and `flaw-2-after-1.png`.
+#### Evidence
+
+- [flaw-2-before-1.png](screenshots/flaw-2-before-1.png) — Bob's workspace while a plaintext private note is displayed.
+- [flaw-2-before-2.png](screenshots/flaw-2-before-2.png) — The terminal query showing note content read directly from SQLite.
+- [flaw-2-after-1.png](screenshots/flaw-2-after-1.png) — Terminal evidence showing the storage value after the encryption fix.
 
 ### Flaw 3 — A03 Injection
 
@@ -97,7 +105,10 @@ Capture `flaw-2-before-1.png` and `flaw-2-after-1.png`.
 
 Replace the string-built query and `cursor.execute(query)` block with the commented parameterized query, so the payload is sent as data. Restart Django and repeat both searches. The payload must produce no results or an ordinary no-match page, never another user's documents.
 
-Capture `flaw-3-before-1.png` and `flaw-3-after-1.png`.
+#### Evidence
+
+- [flaw-3-before-1.png](screenshots/flaw-3-before-1.png) — The SQL-injection payload submitted through the search form.
+- [flaw-3-after-1.png](screenshots/flaw-3-after-1.png) — The parameterized search result after the payload is treated as data.
 
 ### Flaw 4 — A07 Identification and Authentication Failures
 
@@ -111,39 +122,27 @@ Capture `flaw-3-before-1.png` and `flaw-3-after-1.png`.
 
 Uncomment the `authenticate(request, username=username, password=password)` block and remove or comment out the username-only lookup. Restart Django and repeat the attempt. The wrong password must be rejected.
 
-Capture `flaw-4-before-1.png` and `flaw-4-after-1.png`.
+#### Evidence
+
+- [flaw-4-before-1.png](screenshots/flaw-4-before-1.png) — Login form with an existing username and an incorrect password.
+- [flaw-4-before-2.png](screenshots/flaw-4-before-2.png) — The vulnerable session is created and Alice's workspace is displayed.
+- [flaw-4-after-1.png](screenshots/flaw-4-after-1.png) — Password verification rejects the incorrect credentials.
 
 ### Flaw 5 — A09 Security Logging and Monitoring Failures
-
-**Implemented fix**
-
-The login view now writes a warning to the `security` logger after every failed authentication attempt. The log entry includes the event type, supplied username, loopback or remote address, and result. Password values are never logged.
-
-The application writes the event to the console and to `logs/security.log` using the `LOGGING` configuration in `owasp_lab/settings.py`. Django creates the log file when the first event is recorded. The file rotates after 1 MB and keeps five backups.
 
 **Before-the-fix demonstration**
 
 1. Log out.
 2. Submit a nonexistent username or a nonexistent username plus password to `/login/`.
 3. Observe the browser response and the server terminal.
-4. In the vulnerable baseline, the request was neither shown as a security event nor written to an authentication/audit log. The baseline is preserved as the commented `VULNERABLE BASELINE` note in `demo/views.py`.
+4. The vulnerable baseline does not create a security event or authentication/audit log.
 
 **Verify the fix**
 
-Restart Django and submit the failed login again. The server terminal must display an event beginning with `authentication_failure`. The project directory must also contain `logs/security.log` with the same event. In a real deployment, forward these records to protected centralized monitoring, add account and request correlation, configure alerts and retention, and restrict log access.
+Uncomment the `logger.warning(...)` block in `demo/views.py` and enable the `LOGGING` block in `owasp_lab/settings.py`. Restart Django and submit the failed login again. The server terminal or `logs/security.log` must contain `authentication_failure` with the username, remote address, and result. Do not log passwords.
 
-Capture `flaw-5-before-1.png` and `flaw-5-after-1.png`.
+#### Evidence
 
-## Screenshot checklist
+- [flaw-5-before-1.png](screenshots/flaw-5-before-1.png) — Failed login response in the browser.
+- [flaw-5-before-2.png](screenshots/flaw-5-before-2.png) — Server activity without a structured authentication-failure security event.
 
-Store evidence under `screenshots/` using the exact names below:
-
-- `flaw-1-before-1.png`, `flaw-1-after-1.png`
-- `flaw-2-before-1.png`, `flaw-2-after-1.png`
-- `flaw-3-before-1.png`, `flaw-3-after-1.png`
-- `flaw-4-before-1.png`, `flaw-4-after-1.png`
-- `flaw-5-before-1.png`, `flaw-5-after-1.png`
-
-Browser screenshots should show the page and preferably the URL. Do not include screenshots of source code or personal/sensitive information.
-
-Add browser or terminal evidence under `screenshots/`, using names such as `flaw-1-before-1.png` and `flaw-1-after-1.png`. Do not include screenshots of source code or personal information. The screenshot folder is intentionally not populated by this initial scaffold.
