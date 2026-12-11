@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OWASP 2021 Local Lab{% endblock %}</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #202833; }
+    header, section, article { border: 1px solid #d5dbe2; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+    input, textarea, button { font: inherit; margin: .25rem 0; padding: .45rem; }
+    textarea { display: block; width: min(100%, 38rem); min-height: 5rem; }
+    .warning { background: #fff3cd; padding: .8rem; }
+    .error { color: #a00000; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OWASP Top 10 2021 — Local Training Lab</h1>
+    <p class="warning">Intentionally vulnerable demo. Run only on localhost. Never deploy this app.</p>
+    {% if user.is_authenticated %}
+      <nav><a href="/">My workspace</a><a href="/search/">Search</a><a href="/notes/">Private notes</a>
+        <form method="post" action="/logout/">{% csrf_token %}<button type="submit">Log out</button></form>
+      </nav>
+    {% else %}
+      <nav><a href="/login/">Log in</a><a href="/register/">Create account</a></nav>
+    {% endif %}
+  </header>
+  {% block content %}{% endblock %}
+</body>
+</html>

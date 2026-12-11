@@ -1,0 +1,17 @@
+{% extends "demo/base.html" %}
+{% block title %}Search | OWASP 2021 Local Lab{% endblock %}
+{% block content %}
+<section>
+  <h2>Search your documents</h2>
+  <p>The backend search query intentionally demonstrates SQL injection (A03).</p>
+  <form method="post">{% csrf_token %}
+    <label>Title contains <input name="term" value="{{ term }}"></label>
+    <button type="submit">Search</button>
+  </form>
+</section>
+{% for id, title, body in results %}
+<article><h3><a href="/documents/{{ id }}/">{{ title }}</a></h3><p>{{ body }}</p></article>
+{% empty %}
+  {% if term %}<p>No matching documents.</p>{% endif %}
+{% endfor %}
+{% endblock %}

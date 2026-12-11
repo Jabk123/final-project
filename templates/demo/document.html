@@ -1,0 +1,12 @@
+{% extends "demo/base.html" %}
+{% block title %}Edit document | OWASP 2021 Local Lab{% endblock %}
+{% block content %}
+<section>
+  <h2>Edit document {{ document.id }}</h2>
+  <form method="post">{% csrf_token %}
+    <label>Title <input name="title" value="{{ document.title }}" maxlength="120" required></label>
+    <label>Text <textarea name="body" required>{{ document.body }}</textarea></label>
+    <button type="submit">Save changes</button>
+  </form>
+</section>
+{% endblock %}

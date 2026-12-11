@@ -1,0 +1,26 @@
+{% extends "demo/base.html" %}
+{% block title %}Workspace | OWASP 2021 Local Lab{% endblock %}
+{% block content %}
+<section>
+  <h2>Welcome, {{ user.username }}</h2>
+  <p>Create and manage documents. Their detail pages demonstrate Broken Access Control (A01).</p>
+  <form method="post">{% csrf_token %}
+    <label>Title <input name="title" maxlength="120" required></label>
+    <label>Text <textarea name="body" required></textarea></label>
+    <button type="submit">Save document</button>
+  </form>
+</section>
+{% for document in documents %}
+<article>
+  <h3><a href="/documents/{{ document.id }}/">{{ document.title }}</a></h3>
+  <p>{{ document.body }}</p>
+</article>
+{% empty %}
+<p>No documents yet. Add one above.</p>
+{% endfor %}
+<section>
+  <h2>Saved private notes</h2>
+  <p>Notes are encrypted at rest in this lab (A02 fix).</p>
+  {% for note in notes %}<article><p>{{ note.content }}</p></article>{% empty %}<p>No notes yet.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "demo/base.html" %}
+{% block title %}Private notes | OWASP 2021 Local Lab{% endblock %}
+{% block content %}
+<section>
+  <h2>Save a private note</h2>
+  <p>This demo encrypts note content before it is stored in SQLite (A02 fix).</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label>Note <textarea name="content" required></textarea></label>
+    <button type="submit">Save note</button>
+  </form>
+</section>
+{% endblock %}
