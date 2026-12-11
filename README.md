@@ -145,4 +145,5 @@ Uncomment the `logger.warning(...)` block in `demo/views.py` and enable the `LOG
 
 - [flaw-5-before-1.png](screenshots/flaw-5-before-1.png) — Failed login response in the browser.
 - [flaw-5-before-2.png](screenshots/flaw-5-before-2.png) — Server activity without a structured authentication-failure security event.
+- [flaw-5-after-1.png](screenshots/flaw-5-after-1.png) — Server output with the authentication-failure warning after logging is enabled.
 
